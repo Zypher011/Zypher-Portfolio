@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zypher — Video Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #1e1e1e;
+    --accent: #e8ff47;
+    --text: #f0f0f0;
+    --muted: #666;
+    --card: #141414;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(12px);
+  }
+
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  .nav-links { display: flex; gap: 2rem; }
+  .nav-links a {
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8rem 2.5rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-tag {
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.2s;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 12vw, 10rem);
+    line-height: 0.92;
+    letter-spacing: 0.02em;
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 0.7s ease forwards 0.35s;
+  }
+
+  .hero-title span { color: var(--accent); }
+
+  .hero-sub {
+    font-size: 1rem;
+    color: var(--muted);
+    max-width: 420px;
+    margin-bottom: 2.5rem;
+    opacity: 0;
+    animation: fadeUp 0.7s ease forwards 0.5s;
+  }
+
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--accent);
+    color: #000;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.2s;
+    opacity: 0;
+    animation: fadeUp 0.7s ease forwards 0.65s;
+  }
+  .hero-cta:hover { background: #d4eb00; transform: translateY(-2px); }
+
+  .hero-line {
+    position: absolute;
+    right: 2.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    writing-mode: vertical-rl;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--border);
+  }
+
+  .hero-scroll {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 2.5rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    opacity: 0;
+    animation: fadeUp 0.7s ease forwards 0.8s;
+  }
+
+  .scroll-line {
+    width: 40px;
+    height: 1px;
+    background: var(--muted);
+    position: relative;
+    overflow: hidden;
+  }
+  .scroll-line::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: var(--accent);
+    animation: scanline 2s ease infinite;
+  }
+
+  .skills-strip {
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .skills-track {
+    display: inline-flex;
+    gap: 3rem;
+    animation: marquee 18s linear infinite;
+  }
+
+  .skills-track span {
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .skills-track .dot { color: var(--accent); font-size: 1rem; }
+
+  section { padding: 6rem 2.5rem; }
+
+  .section-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    line-height: 1;
+    margin-bottom: 3rem;
+  }
+
+  /* WORK CARDS — no embed, just thumbnail + button */
+  .work-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .work-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+    transition: border-color 0.3s, transform 0.3s;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .work-card:hover { border-color: var(--accent); transform: translateY(-4px); }
+
+  .thumb-wrap {
+    position: relative;
+    width: 100%;
+    padding-bottom: 177.78%;
+    background: #000;
+    overflow: hidden;
+  }
+
+  .thumb-wrap img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease, opacity 0.3s;
+    opacity: 0.85;
+  }
+
+  .work-card:hover .thumb-wrap img { transform: scale(1.04); opacity: 1; }
+
+  .play-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.3);
+    transition: background 0.3s;
+  }
+
+  .work-card:hover .play-overlay { background: rgba(0,0,0,0.15); }
+
+  .play-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s;
+  }
+
+  .work-card:hover .play-btn { transform: scale(1.1); }
+
+  .play-btn svg { width: 20px; height: 20px; fill: #000; margin-left: 3px; }
+
+  .card-info {
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+  }
+
+  .card-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .watch-btn {
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 5px 12px;
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .watch-btn:hover { background: var(--accent); color: #000; }
+
+  /* ABOUT */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+
+  .about-text p {
+    font-size: 1rem;
+    color: var(--muted);
+    line-height: 1.9;
+    margin-bottom: 1rem;
+  }
+
+  .about-text p strong { color: var(--text); font-weight: 500; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .stat { background: var(--card); padding: 2rem; }
+
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 0.25rem;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .services-list { display: flex; flex-direction: column; }
+
+  .service-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--border);
+    transition: padding-left 0.3s;
+    cursor: default;
+  }
+
+  .service-row:hover { padding-left: 1rem; }
+  .service-row:hover .service-name { color: var(--accent); }
+
+  .service-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 0.05em;
+    transition: color 0.3s;
+  }
+
+  .service-detail {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .contact-wrap {
+    background: var(--accent);
+    color: #000;
+    padding: 5rem 2.5rem;
+    text-align: center;
+  }
+
+  .contact-wrap .section-label { color: #000; opacity: 0.5; }
+
+  .contact-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 7rem);
+    line-height: 0.95;
+    margin-bottom: 2rem;
+  }
+
+  .contact-sub { font-size: 0.9rem; opacity: 0.7; margin-bottom: 2.5rem; }
+
+  .contact-btn {
+    display: inline-block;
+    background: #000;
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 16px 36px;
+    text-decoration: none;
+    transition: opacity 0.2s;
+  }
+
+  .contact-btn:hover { opacity: 0.85; }
+
+  footer {
+    padding: 2rem 2.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  @keyframes scanline {
+    from { left: -100%; }
+    to { left: 100%; }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 700px) {
+    .about-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .hero-line { display: none; }
+    nav { padding: 1rem 1.25rem; }
+    .nav-links { gap: 1rem; }
+    section { padding: 4rem 1.25rem; }
+    .hero { padding: 7rem 1.25rem 4rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Zypher</div>
+  <div class="nav-links">
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a href="#services">Services</a>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <p class="hero-tag">Video Editor — DaVinci Resolve</p>
+  <h1 class="hero-title"><span>Zypher</span></h1>
+  <p class="hero-sub">Cuts, color grading, transitions & effects. You bring the footage — I bring the edit.</p>
+  <a href="#work" class="hero-cta">View my work ↓</a>
+  <span class="hero-line">Lahore, Pakistan</span>
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    Scroll
+  </div>
+</section>
+
+<div class="skills-strip">
+  <div class="skills-track">
+    <span>DaVinci Resolve</span><span class="dot">·</span>
+    <span>Color Grading</span><span class="dot">·</span>
+    <span>Transitions</span><span class="dot">·</span>
+    <span>Reels & Shorts</span><span class="dot">·</span>
+    <span>Text Behind Character</span><span class="dot">·</span>
+    <span>Motion Effects</span><span class="dot">·</span>
+    <span>Captions</span><span class="dot">·</span>
+    <span>YouTube Edits</span><span class="dot">·</span>
+    <span>Podcast Clips</span><span class="dot">·</span>
+    <span>DaVinci Resolve</span><span class="dot">·</span>
+    <span>Color Grading</span><span class="dot">·</span>
+    <span>Transitions</span><span class="dot">·</span>
+    <span>Reels & Shorts</span><span class="dot">·</span>
+    <span>Text Behind Character</span><span class="dot">·</span>
+    <span>Motion Effects</span><span class="dot">·</span>
+    <span>Captions</span><span class="dot">·</span>
+    <span>YouTube Edits</span><span class="dot">·</span>
+    <span>Podcast Clips</span><span class="dot">·</span>
+  </div>
+</div>
+
+<section id="work">
+  <p class="section-label reveal">Selected work</p>
+  <h2 class="section-title reveal">My Edits</h2>
+  <div class="work-grid">
+
+    <div class="work-card reveal">
+      <div class="thumb-wrap">
+        <img src="https://i.ytimg.com/vi/YyYSYcpOgGk/hqdefault.jpg" alt="Edit 01" />
+        <div class="play-overlay">
+          <div class="play-btn">
+            <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="card-info">
+        <span class="card-label">Edit 01</span>
+        <a class="watch-btn" href="https://youtube.com/shorts/YyYSYcpOgGk" target="_blank">Watch ↗</a>
+      </div>
+    </div>
+
+    <div class="work-card reveal">
+      <div class="thumb-wrap">
+        <img src="https://i.ytimg.com/vi/7QsSJuGqBKc/hqdefault.jpg" alt="Edit 02" />
+        <div class="play-overlay">
+          <div class="play-btn">
+            <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="card-info">
+        <span class="card-label">Edit 02</span>
+        <a class="watch-btn" href="https://youtube.com/shorts/7QsSJuGqBKc" target="_blank">Watch ↗</a>
+      </div>
+    </div>
+
+    <div class="work-card reveal">
+      <div class="thumb-wrap">
+        <img src="https://i.ytimg.com/vi/uZxVAnxfxF8/hqdefault.jpg" alt="Edit 03" />
+        <div class="play-overlay">
+          <div class="play-btn">
+            <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="card-info">
+        <span class="card-label">Edit 03</span>
+        <a class="watch-btn" href="https://youtube.com/shorts/uZxVAnxfxF8" target="_blank">Watch ↗</a>
+      </div>
+    </div>
+
+    <div class="work-card reveal">
+      <div class="thumb-wrap">
+        <img src="https://i.ytimg.com/vi/f3HfTf_Ffwg/hqdefault.jpg" alt="Edit 04" />
+        <div class="play-overlay">
+          <div class="play-btn">
+            <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="card-info">
+        <span class="card-label">Edit 04</span>
+        <a class="watch-btn" href="https://youtube.com/shorts/f3HfTf_Ffwg" target="_blank">Watch ↗</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section id="about" style="background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <p class="section-label reveal">Who I am</p>
+  <h2 class="section-title reveal">About Me</h2>
+  <div class="about-grid">
+    <div class="about-text reveal">
+      <p>I'm <strong>Zypher</strong>, a self-taught video editor from <strong>Lahore, Pakistan</strong>. I work exclusively in DaVinci Resolve and specialize in short-form content, fan edits, and creative cuts.</p>
+      <p>I got into editing through passion — making fan edits and character edits on Instagram and TikTok. That's where I learned pacing, color grading, text behind character, motion effects, and what actually makes someone stop scrolling.</p>
+      <p>I require a <strong>10% advance</strong> before starting any project, with the remaining balance due after delivery.</p>
+    </div>
+    <div class="stats-grid reveal">
+      <div class="stat">
+        <div class="stat-num">48H</div>
+        <div class="stat-label">Turnaround</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">4K</div>
+        <div class="stat-label">Export quality</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">PK</div>
+        <div class="stat-label">Based in Lahore</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">DR</div>
+        <div class="stat-label">DaVinci Resolve</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="services">
+  <p class="section-label reveal">What I do</p>
+  <h2 class="section-title reveal">Services</h2>
+  <div class="services-list">
+    <div class="service-row reveal">
+      <span class="service-name">Reels & TikTok Edits</span>
+      <span class="service-detail">From $5</span>
+    </div>
+    <div class="service-row reveal">
+      <span class="service-name">YouTube Video Editing</span>
+      <span class="service-detail">From $12</span>
+    </div>
+    <div class="service-row reveal">
+      <span class="service-name">Podcast Clips & Shorts</span>
+      <span class="service-detail">From $10</span>
+    </div>
+    <div class="service-row reveal">
+      <span class="service-name">Color Grading</span>
+      <span class="service-detail">Included</span>
+    </div>
+    <div class="service-row reveal">
+      <span class="service-name">Captions & Text Effects</span>
+      <span class="service-detail">Included</span>
+    </div>
+    <div class="service-row reveal">
+      <span class="service-name">Transitions & Motion</span>
+      <span class="service-detail">Included</span>
+    </div>
+  </div>
+</section>
+
+<div class="contact-wrap" id="contact">
+  <p class="section-label">Ready to work?</p>
+  <h2 class="contact-title">Let's make<br>something<br>worth watching.</h2>
+  <p class="contact-sub">Send your footage. I handle the rest.</p>
+  <a href="http://www.fiverr.com/s/0b2Wy7q" class="contact-btn">Hire me on Fiverr</a>
+</div>
+
+<footer>
+  <span class="footer-logo">Zypher</span>
+  <span>Lahore, Pakistan</span>
+  <span>DaVinci Resolve Editor</span>
+</footer>
+
+<script>
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), i * 80);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
